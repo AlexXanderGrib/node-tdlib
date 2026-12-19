@@ -466,8 +466,7 @@ void Cleanup(void* data) {
   }
 }
 
-// Serialize native entry points across worker_threads so load/unload cannot
-// race with synchronous calls or client/callback creation.
+// Serialize entry points that can race with load/unload or change ownership.
 template <typename Callback>
 Napi::Function Export(Napi::Env env, Callback callback) {
   return Napi::Function::New(env, [callback](const Napi::CallbackInfo& info) -> Napi::Value {
@@ -504,10 +503,13 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     }
     return TdDispatcher::Create(info);
   });
-  exports["td_client_send"] = Export(env, TdDispatcher::Send);
-  exports["td_client_receive"] = Export(env, TdDispatcher::Receive);
+  // A validated managed handle pins TDLib for the rest of the process.
+  // These operations only need the dispatcher's lock. Keep execute guarded
+  // because it also accepts null before any client has been created.
+  exports["td_client_send"] = Napi::Function::New(env, TdDispatcher::Send);
+  exports["td_client_receive"] = Napi::Function::New(env, TdDispatcher::Receive);
+  exports["td_client_destroy"] = Napi::Function::New(env, TdDispatcher::Destroy);
   exports["td_client_execute"] = Export(env, TdDispatcher::Execute);
-  exports["td_client_destroy"] = Export(env, TdDispatcher::Destroy);
   exports["tdn_init"] = Export(env, Tdn::Init);
   exports["tdn_ref"] = Export(env, Tdn::Ref);
   exports["tdn_unref"] = Export(env, Tdn::Unref);

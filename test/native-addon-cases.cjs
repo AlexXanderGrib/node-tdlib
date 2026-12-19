@@ -475,7 +475,7 @@ const cases = {
       assert.equal(JSON.parse(addon.td_execute("stats")).managedClients, 0);
     },
 
-  "managed clients in simultaneous workers survive sibling termination and receiver recreation":
+  "managed clients send in parallel and survive sibling termination and receiver recreation":
     async () => {
       addon.load_tdjson(library);
       for (let round = 0; round < 3; round++) {
@@ -498,9 +498,10 @@ const cases = {
           await Promise.all(ready);
           assert.equal(JSON.parse(addon.td_execute("stats")).managedClients, 3);
           const first = workers.map(message);
-          workers.forEach((worker, bot) =>
-            worker.postMessage(JSON.stringify({ bot, round }))
-          );
+          workers.forEach((worker, bot) => {
+            const type = round === 0 && bot < 2 ? "fixtureConcurrentSend" : "echo";
+            worker.postMessage(JSON.stringify({ "@type": type, bot, round }));
+          });
           assert.deepEqual(
             await Promise.all(first),
             workers.map((_, bot) => ({ bot, round }))
@@ -603,6 +604,29 @@ const cases = {
         await Promise.all([closing.terminate(), creating.terminate()]);
       }
       assert.equal(JSON.parse(addon.td_execute("stats")).managedClients, 0);
+    },
+
+  "expired receives leave late responses queued until the next receive":
+    async () => {
+      addon.load_tdjson(library);
+      for (const timeout of [0, 0.01]) {
+        const client = addon.td_client_create(timeout);
+        const pending = addon.td_client_receive(client);
+        // Keep JS busy past the deadline and until the receiver has routed
+        // the late response. A queued JS callback must still deliver null.
+        const pause = new Int32Array(new SharedArrayBuffer(4));
+        Atomics.wait(pause, 0, 0, 30);
+        const receives = () => JSON.parse(addon.td_execute("stats")).receives;
+        const before = receives();
+        addon.td_client_send(client, '{"late":true}');
+        const deadline = Date.now() + 1000;
+        while (receives() === before && Date.now() < deadline)
+          Atomics.wait(pause, 0, 0, 1);
+        assert.ok(receives() > before);
+        assert.equal(await pending, null);
+        assert.equal(JSON.parse(await addon.td_client_receive(client)).late, true);
+        await addon.td_client_destroy(client);
+      }
     },
 
   "zero-timeout managed receives answer empty polls without waiting for the receiver":

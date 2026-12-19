@@ -115,8 +115,19 @@ int td_create_client_id() {
   return id;
 }
 void td_send(int id, const char* request) {
-  std::lock_guard<std::mutex> lock(managed_mutex);
+  std::unique_lock<std::mutex> lock(managed_mutex);
   auto type = TdJsonEnvelope::Member(request, "@type");
+  if (type == "\"fixtureConcurrentSend\"") {
+    // Both workers must enter td_send before either can return.
+    static std::condition_variable barrier;
+    static int arrivals = 0;
+    ++arrivals;
+    barrier.notify_all();
+    if (!barrier.wait_for(lock, std::chrono::seconds(2), [] { return arrivals >= 2; })) {
+      SendClient(&modern, Tagged(id, R"({"error":"serialized sends"})"));
+      return;
+    }
+  }
   if (type == "\"close\"") {
     SendClient(&modern, Tagged(id, "{\"@type\":\"ok\"}"));
     if (delayed_clients.count(id)) delayed_closes.insert(id);
