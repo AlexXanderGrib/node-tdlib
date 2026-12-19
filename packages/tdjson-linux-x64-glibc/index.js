@@ -1,10 +1,10 @@
 /**
  * @type {string}
  */
-module.exports.tdlibPath = require("path").resolve(
-  __dirname,
-  "libtdjson-x64-glibc.so"
-);
+module.exports.tdlibPath =
+  typeof Bun !== "undefined" && Bun.isStandaloneExecutable
+    ? require("./libtdjson-x64-glibc.so")
+    : require("path").resolve(__dirname, "libtdjson-x64-glibc.so");
 /**
  * @type {string}
  * @default "1.8.72"

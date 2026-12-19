@@ -1,28 +1,21 @@
 /* eslint-disable @typescript-eslint/class-literal-property-style */
-import path from "path";
 import type { TDLib, TDLibClient } from "../shared/client";
-import { getAddonFolderPath } from "./path";
 import { createRequire } from "module";
 import { Addon } from "./native-exports";
 
-const builtinAddonPath = "tdlib-native/td.node";
+// Bun AOT follows createRequire from the current module and literal package
+// names. Keep the optional binaries lazy for callers supplying their own paths.
+const load = createRequire(import.meta.url);
 
-/**
- *
- *
- * @param {string} [addonPath]
- * @returns {Addon}  {Addon}
- */
-async function loadAddon(addonPath: string = builtinAddonPath): Promise<Addon> {
-  const baseDirectory = getAddonFolderPath();
-
-  const load = createRequire(path.join(baseDirectory, "package.json"));
+function loadAddon(addonPath?: string): Addon {
   try {
-    return load(addonPath);
+    return addonPath === undefined
+      ? load("tdlib-native/td.node")
+      : load(addonPath);
   } catch (error) {
     if (
       process.versions.bun &&
-      addonPath === builtinAddonPath &&
+      addonPath === undefined &&
       (error as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND"
     ) {
       throw new Error(
@@ -35,15 +28,7 @@ async function loadAddon(addonPath: string = builtinAddonPath): Promise<Addon> {
   }
 }
 
-/**
- *
- *
- * @returns {Promise<string>}  {Promise<string>}
- */
-async function getTDLibPath(): Promise<string> {
-  // The dispatcher forwards module.exports, which Node cannot expose as named
-  // exports through import() reliably. Use its supported CommonJS entry point.
-  const load = createRequire(path.join(getAddonFolderPath(), "package.json"));
+function getTDLibPath(): string {
   const { tdlibPath }: { tdlibPath: string } = load("@tdlib-native/tdjson");
   return tdlibPath;
 }
@@ -82,8 +67,8 @@ export class TDLibAddon implements TDLib {
     addonPath?: string,
     options: TDLibAddonOptions = {}
   ): Promise<TDLibAddon> {
-    tdlibPath ??= await getTDLibPath();
-    const addon = await loadAddon(addonPath);
+    tdlibPath ??= getTDLibPath();
+    const addon = loadAddon(addonPath);
     addon.load_tdjson(tdlibPath);
 
     return new TDLibAddon(addon, options);

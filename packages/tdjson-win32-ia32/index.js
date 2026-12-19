@@ -1,7 +1,10 @@
 /**
  * @type {string}
  */
-module.exports.tdlibPath = require("path").resolve(__dirname, "tdjson-x32.dll");
+module.exports.tdlibPath =
+  typeof Bun !== "undefined" && Bun.isStandaloneExecutable
+    ? require("./tdjson-x32.dll")
+    : require("path").resolve(__dirname, "tdjson-x32.dll");
 /**
  * @type {string}
  * @default "1.8.72"

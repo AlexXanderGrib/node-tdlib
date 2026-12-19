@@ -13,6 +13,10 @@ wrapper=$(pack .)
 dispatcher=$(pack ./packages/tdjson)
 binary=$(pack "./packages/$platform")
 
+version=$(node -p 'require("./packages/tdjson/package.json").tdlib.version')
+commit=$(node -p 'require("./packages/tdjson/package.json").tdlib.commit')
+cp test/fixtures/bun-client.mjs "$project/client.mjs"
+unset TDLIB_PATH
 cd "$project"
 cat > package.json <<JSON
 {
@@ -24,20 +28,13 @@ cat > package.json <<JSON
 }
 JSON
 bun add --trust "./$wrapper"
-bun -e '
-  import assert from "node:assert/strict";
-  import { Client } from "tdlib-native";
-  import { TDLibAddon } from "tdlib-native/addon";
+bun client.mjs "$version" "$commit"
+bun build --compile --aot client.mjs --outfile client
 
-  const { version, commit } = require("@tdlib-native/tdjson");
-  const adapter = await TDLibAddon.create();
-  Client.disableLogs(adapter);
-  const client = new Client(adapter);
-  try {
-    await client.start();
-    assert.equal(client.syncApi.getOption({ name: "version" }).value, version);
-    assert.equal((await client.api.getOption({ name: "commit_hash" })).value, commit);
-  } finally {
-    await client.destroy();
-  }
-'
+# Only the executable should be needed at runtime. Remove access to the
+# original paths as well as running from a different working directory.
+mv node_modules dependencies
+mkdir standalone
+mv client standalone/
+cd standalone
+TMPDIR="$PWD" ./client "$version" "$commit"

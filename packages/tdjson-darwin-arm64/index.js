@@ -1,10 +1,10 @@
 /**
  * @type {string}
  */
-module.exports.tdlibPath = require("path").resolve(
-  __dirname,
-  "libtdjson-arm64.dylib"
-);
+module.exports.tdlibPath =
+  typeof Bun !== "undefined" && Bun.isStandaloneExecutable
+    ? require("./libtdjson-arm64.dylib")
+    : require("path").resolve(__dirname, "libtdjson-arm64.dylib");
 /**
  * @type {string}
  * @default "1.8.72"

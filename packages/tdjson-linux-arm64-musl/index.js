@@ -1,10 +1,10 @@
 /**
  * @type {string}
  */
-module.exports.tdlibPath = require("path").resolve(
-  __dirname,
-  "libtdjson-arm64-musl.so"
-);
+module.exports.tdlibPath =
+  typeof Bun !== "undefined" && Bun.isStandaloneExecutable
+    ? require("./libtdjson-arm64-musl.so")
+    : require("path").resolve(__dirname, "libtdjson-arm64-musl.so");
 /**
  * @type {string}
  * @default "1.8.72"

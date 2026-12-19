@@ -4,6 +4,8 @@
 
 #if defined(WIN32) || defined(_WIN32) || defined(__WIN32__)
 #  include "win32-dlfcn.h"
+#  include <windows.h>
+#  include <filesystem>
 #else
 #  include <dlfcn.h>
 #endif
@@ -37,6 +39,35 @@ namespace TdLibLoader {
   static size_t active_resources = 0;
   static bool client_id_created = false;
 
+  // Bun AOT extracts native dependencies under the same root as td.node.
+  // dlopen cannot see the virtual asset path returned by require(). Anchor
+  // it at this module's real location, independent of cwd and the build host.
+  static std::string NativePath(const std::string& path) {
+#ifdef _WIN32
+    const auto asset = std::filesystem::u8path(path);
+    if (asset.generic_u8string().rfind("B:/~BUN/", 0) != 0) return path;
+    HMODULE module;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+        reinterpret_cast<LPCWSTR>(&library_handle), &module)) return path;
+    std::wstring name(32768, L'\0');
+    const auto length = GetModuleFileNameW(module, name.data(), static_cast<DWORD>(name.size()));
+    if (!length || length >= name.size()) return path;
+    name.resize(length);
+    const auto root = name.rfind(L"\\~BUN\\");
+    if (root == std::wstring::npos) return path;
+    return (std::filesystem::path(name.substr(0, root)) / asset.relative_path()).u8string();
+#else
+    constexpr char prefix[] = "/$bunfs/";
+    if (path.compare(0, sizeof(prefix) - 1, prefix) != 0) return path;
+    Dl_info info{};
+    if (!dladdr(&library_handle, &info) || !info.dli_fname) return path;
+    std::string name(info.dli_fname);
+    const auto root = name.rfind(prefix);
+    return root == std::string::npos ? path : name.substr(0, root) + path;
+#endif
+  }
+
   std::recursive_mutex& Mutex() { return loader_mutex; }
   void RetainResource() {
     std::lock_guard<std::recursive_mutex> lock(loader_mutex);
@@ -63,7 +94,8 @@ namespace TdLibLoader {
     }
 
     dlerror(); // Clear errors
-    void *handle = DLOPEN(library_path.c_str());
+    const auto native_path = NativePath(library_path);
+    void *handle = DLOPEN(native_path.c_str());
     char *dlopen_err_cstr = dlerror();
     
     if (handle == nullptr) {

@@ -2,7 +2,6 @@ import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
 import packageJson from "./package.json";
 import { builtinModules } from "module";
-import replace from "@rollup/plugin-replace";
 
 const external = [
   ...Object.keys(packageJson.devDependencies),
@@ -24,27 +23,12 @@ export default defineConfig({
       output: [
         {
           format: "cjs",
-          plugins: [
-            replace({
-              "compilerMagic$(getCurrentFile())":
-                "/* compilerMagic$(getCurrentFile()) */ __filename",
-              delimiters: ["", ""]
-            })
-          ],
           preserveModules: true,
           exports: "named"
         },
         {
           format: "esm",
           entryFileNames: "[name].mjs",
-
-          plugins: [
-            replace({
-              "compilerMagic$(getCurrentFile())":
-                "/* compilerMagic$(getCurrentFile()) */ fileURLToPath(import.meta.url)",
-              delimiters: ["", ""]
-            })
-          ],
           preserveModules: true
         }
       ]
