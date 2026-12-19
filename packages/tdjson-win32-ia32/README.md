@@ -6,6 +6,6 @@
 
 - Platform: Windows
 - Cpu Arch: x32 (also known as: ia32, i386, i686)
-- TDLib Version: [1.8.70 `c8828d5`](https://github.com/tdlib/td/tree/c8828d50f5eac2fc7089ce1089d7ce9095c61b5e)
+- TDLib Version: [1.8.72 `ba53e6a`](https://github.com/tdlib/td/tree/ba53e6aefe05047ca11c476bfad519c5d580e7d5)
 - TDLib License: [Boost Software License 1.0](https://github.com/tdlib/td/blob/master/LICENSE_1_0.txt)
 - Package License: MIT

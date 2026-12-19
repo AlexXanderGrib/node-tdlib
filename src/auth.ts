@@ -5,7 +5,7 @@ import {
   authenticationCodeInfo,
   emailAddressAuthenticationCodeInfo,
   registerUser$DirectInput,
-  TermsOfService,
+  authorizationStateWaitRegistration,
   AuthorizationState,
   AuthorizationState$Type,
   Update$Type,
@@ -51,7 +51,10 @@ type AuthenticatorState = {
   code: Waiter<string, [info: authenticationCodeInfo]>;
   emailCode: Waiter<string, [info: emailAddressAuthenticationCodeInfo]>;
   password: Waiter<string, [hint: string]>;
-  register: Waiter<registerUser$DirectInput, [tos: TermsOfService]>;
+  register: Waiter<
+    registerUser$DirectInput,
+    [tos: authorizationStateWaitRegistration["terms_of_service"]]
+  >;
 };
 
  

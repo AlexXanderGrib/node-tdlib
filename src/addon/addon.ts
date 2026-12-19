@@ -31,9 +31,7 @@ async function getTDLibPath(): Promise<string> {
   // The dispatcher forwards module.exports, which Node cannot expose as named
   // exports through import() reliably. Use its supported CommonJS entry point.
   const load = createRequire(path.join(getAddonFolderPath(), "package.json"));
-  const { tdlibPath }: typeof import("@tdlib-native/tdjson") = load(
-    "@tdlib-native/tdjson"
-  );
+  const { tdlibPath }: { tdlibPath: string } = load("@tdlib-native/tdjson");
   return tdlibPath;
 }
 

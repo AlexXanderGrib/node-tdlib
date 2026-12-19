@@ -5,7 +5,7 @@
   "packageManager": "npm@11.5.2",
   "config": {
     "tdlib_prebuilt_repository": "AlexXanderGrib/prebuilt-tdlib",
-    "tdlib_prebuilt_tag": "0.1.8.70-c8828d5"
+    "tdlib_prebuilt_tag": "0.1.8.72-ba53e6a"
   },
   "scripts": {
     "test": "vitest",
@@ -119,6 +119,6 @@
     "node-addon-api": "^8.5.0"
   },
   "optionalDependencies": {
-    "@tdlib-native/tdjson": "1.8.70-commit.c8828d50f5eac2fc7089ce1089d7ce9095c61b5e"
+    "@tdlib-native/tdjson": "1.8.72-commit.ba53e6aefe05047ca11c476bfad519c5d580e7d5"
   }
 }
