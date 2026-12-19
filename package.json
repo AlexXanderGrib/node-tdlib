@@ -1,6 +1,6 @@
 {
   "name": "tdlib-native",
-  "version": "5.0.1",
+  "version": "6.0.0",
   "description": "🚀 Native Telegram TDLib wrapper for Node.js and Bun",
   "packageManager": "npm@11.5.2",
   "config": {
