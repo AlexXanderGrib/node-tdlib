@@ -1,4 +1,4 @@
 export const Meta = {
-  version: "1.8.70",
-  commitHash: "c8828d50f5eac2fc7089ce1089d7ce9095c61b5e"
+  version: "1.8.72",
+  commitHash: "ba53e6aefe05047ca11c476bfad519c5d580e7d5"
 };

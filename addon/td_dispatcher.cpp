@@ -113,7 +113,7 @@ class Dispatcher {
       // Backlogs are bounded; overflow closes this client, not the receiver.
       // The head response is already claimed by the waiting receive and is
       // only awaiting JS delivery, so it does not count as backlog.
-      const bool waiting = client->receive != nullptr;
+      const bool waiting = client->receive != nullptr && !client->timed_out;
       const bool direct = waiting && client->responses.empty();
       const bool claimed = waiting && !client->responses.empty();
       const size_t backlog_count = client->responses.size() - (claimed ? 1 : 0);
@@ -146,10 +146,9 @@ class Dispatcher {
         if (stop) break;
       }
       double wait = 0.1;
-      auto now = Clock::now();
       if (!deadlines.empty()) {
         wait = std::min(wait, std::max(0.0,
-          std::chrono::duration<double>(deadlines.begin()->first - now).count()));
+          std::chrono::duration<double>(deadlines.begin()->first - Clock::now()).count()));
       }
       lock.unlock();
       std::string response;
@@ -167,24 +166,26 @@ class Dispatcher {
       } catch (...) { failed = true; }
       lock.lock();
       try {
+        // A shorter deadline may have been added during td_receive. Expire
+        // it before assigning the newly arrived response to a consumer.
+        if (!deadlines.empty()) {
+          const auto now = Clock::now();
+          while (!deadlines.empty() && deadlines.begin()->first <= now) {
+            auto client = deadlines.begin()->second.lock();
+            deadlines.erase(deadlines.begin());
+            if (!client) continue;
+            client->has_timer = false;
+            client->timed_out = true;
+            Notify(client);
+          }
+        }
         if (id != 0) Route(std::move(response), id, closed);
-        now = Clock::now();
         if (failed) {
           for (auto& entry : clients) {
             auto& client = entry.second;
             client->failure = "TDLib receive failed; client is destroyed";
             BeginClose(client);
           }
-        }
-        while (!deadlines.empty() && deadlines.begin()->first <= now) {
-          auto client = deadlines.begin()->second.lock();
-          if (!client) {
-            deadlines.erase(deadlines.begin());
-            continue;
-          }
-          CancelTimer(*client);
-          client->timed_out = true;
-          Notify(client);
         }
       } catch (...) {
         // Never propagate a C++ exception out of a native receiver thread.
@@ -241,22 +242,20 @@ void CallJs(napi_env env, napi_value, void* context, void*) noexcept {
     {
       std::lock_guard<std::recursive_mutex> lock(broker.mutex);
       if (!owner->alive) return;
-      std::vector<std::shared_ptr<Client>> ready;
-      ready.swap(owner->ready);
-      deliveries.reserve(ready.size() * 2);
+      deliveries.reserve(owner->ready.size() * 2);
       owner->notified = false;
-      for (const auto& client : ready) {
+      for (const auto& client : owner->ready) {
         client->ready = false;
         if (client->receive && (client->closing || client->failure ||
             !client->responses.empty() || client->timed_out || client->closed)) {
           Delivery delivery{client->receive, {}, {}};
           if (client->closing || client->failure) {
             delivery.error = client->failure ? client->failure : "Client is destroyed";
-          } else if (!client->responses.empty()) {
+          } else if (!client->timed_out && !client->responses.empty()) {
             delivery.response = std::move(client->responses.front());
             client->responses.pop_front();
             client->queued_bytes -= delivery.response.size();
-          } else if (client->closed) {
+          } else if (!client->timed_out && client->closed) {
             delivery.error = "Client is destroyed";
           }
           deliveries.push_back(std::move(delivery));
@@ -272,6 +271,7 @@ void CallJs(napi_env env, napi_value, void* context, void*) noexcept {
           owner->clients.erase(client->id);
         }
       }
+      owner->ready.clear();
       if (owner->referenced && !NeedsReference(*owner)) {
         napi_unref_threadsafe_function(env, owner->tsfn);
         owner->referenced = false;
@@ -495,7 +495,6 @@ Napi::Value Receive(const Napi::CallbackInfo& info) {
     client->timer = broker.deadlines.emplace(deadline, client);
     client->has_timer = true;
   }
-  broker.cv.notify_all();
   return promise;
 }
 void Send(const Napi::CallbackInfo& info) {

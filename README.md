@@ -41,7 +41,8 @@
 
 ## 📦 Installation
 
-Requires Node.js 18 or later and a C++ build toolchain for the native addon.
+Run the client on Node.js 18+ or Bun (tested on 1.5.0). Both use the same
+Node-API addon. Building it requires Node.js, Python and a C++ toolchain.
 
 - **Using `npm`**
   ```shell
@@ -55,6 +56,59 @@ Requires Node.js 18 or later and a C++ build toolchain for the native addon.
   ```shell
   pnpm add tdlib-native
   ```
+- **Using Bun**
+  ```shell
+  bun add --trust tdlib-native
+  ```
+  Use Node.js 24.15+ on the build machine for the version of `node-gyp`
+  that Bun downloads. Bun blocks dependency build scripts by default.
+  The `--trust` flag allows this package to run `node-gyp rebuild`. If you
+  already installed it without that flag, run `bun pm trust tdlib-native`.
+
+### Check your installation
+
+Save this as `version.mjs` and run `bun version.mjs` or `node version.mjs`.
+No Telegram credentials are required.
+
+```js
+import { Client } from "tdlib-native";
+import { TDLibAddon } from "tdlib-native/addon";
+
+const adapter = await TDLibAddon.create();
+Client.disableLogs(adapter);
+const client = new Client(adapter);
+try {
+  await client.start();
+  console.log(await client.api.getOption({ name: "version" }));
+} finally {
+  await client.destroy();
+}
+```
+
+The bundled schema and prebuilt libraries target TDLib 1.8.72 (`ba53e6a`).
+When registering an account, the terms of service passed to `register` can
+now be `null` if Telegram has no terms to accept.
+
+### Standalone Bun AOT executable
+
+With Bun 1.5.0, compile the example above on the target platform after
+installing the package with `bun add --trust tdlib-native`.
+
+```shell
+bun build --compile --aot ./version.mjs --outfile td-version
+./td-version
+```
+
+Use `TDLibAddon.create()` with the default paths. Bun embeds the native
+addon and the installed platform's TDLib library. You can deploy just the
+executable to a compatible system with the same OS, CPU architecture and
+libc. Bun needs a writable temporary directory that allows loading native
+libraries. No separate Bun, Node.js or `node_modules` installation is needed
+on the target.
+
+Bun AOT is experimental. The compiler may warn about optional packages for
+other platforms and the dynamic import used for custom addon paths. Custom
+paths are outside the default embedding flow.
 
 ## 4.0 changes
 

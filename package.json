@@ -1,11 +1,11 @@
 {
   "name": "tdlib-native",
   "version": "5.0.1",
-  "description": "🚀 Telegram TDLib native nodejs wrapper",
+  "description": "🚀 Native Telegram TDLib wrapper for Node.js and Bun",
   "packageManager": "npm@11.5.2",
   "config": {
     "tdlib_prebuilt_repository": "AlexXanderGrib/prebuilt-tdlib",
-    "tdlib_prebuilt_tag": "0.1.8.70-c8828d5"
+    "tdlib_prebuilt_tag": "0.1.8.72-ba53e6a"
   },
   "scripts": {
     "test": "vitest",
@@ -19,7 +19,8 @@
     "prepack": "npm run build",
     "lint": "eslint src/*",
     "prettify": "prettier --write src/**/*",
-    "test:addon": "npm run build:dist && node --test test/native-addon.cjs"
+    "test:addon": "npm run build:dist && node --test test/native-addon.cjs",
+    "test:bun": "bun test ./test/native-addon.cjs && bun test/worker-threads.cjs public && bun test/worker-threads.cjs termination && bun test/worker-threads.cjs raw"
   },
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -67,6 +68,7 @@
     "tdlib",
     "tdl",
     "node",
+    "bun",
     "backend"
   ],
   "files": [
@@ -92,7 +94,6 @@
   "homepage": "https://github.com/AlexXanderGrib/node-tdlib#readme",
   "devDependencies": {
     "@eslint/js": "^9.33.0",
-    "@rollup/plugin-replace": "^6.0.2",
     "@types/debug": "^4.1.12",
     "@types/node": "^24.3.0",
     "detect-libc": "^2.0.4",
@@ -119,6 +120,6 @@
     "node-addon-api": "^8.5.0"
   },
   "optionalDependencies": {
-    "@tdlib-native/tdjson": "1.8.70-commit.c8828d50f5eac2fc7089ce1089d7ce9095c61b5e"
+    "@tdlib-native/tdjson": "1.8.72-commit.ba53e6aefe05047ca11c476bfad519c5d580e7d5"
   }
 }

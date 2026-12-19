@@ -1,17 +1,17 @@
 /**
  * @type {string}
  */
-module.exports.tdlibPath = require("path").resolve(
-  __dirname,
-  "libtdjson-arm64-musl.so"
-);
+module.exports.tdlibPath =
+  typeof Bun !== "undefined" && Bun.isStandaloneExecutable
+    ? require("./libtdjson-arm64-musl.so")
+    : require("path").resolve(__dirname, "libtdjson-arm64-musl.so");
 /**
  * @type {string}
- * @default "1.8.70"
+ * @default "1.8.72"
  */
-module.exports.version = "1.8.70";
+module.exports.version = "1.8.72";
 /**
  * @type {string}
- * @default "c8828d50f5eac2fc7089ce1089d7ce9095c61b5e"
+ * @default "ba53e6aefe05047ca11c476bfad519c5d580e7d5"
  */
-module.exports.commit = "c8828d50f5eac2fc7089ce1089d7ce9095c61b5e";
+module.exports.commit = "ba53e6aefe05047ca11c476bfad519c5d580e7d5";

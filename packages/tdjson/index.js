@@ -1,7 +1,8 @@
 const { familySync } = require("detect-libc");
 const libc = familySync();
 module.exports = (function requirePlatformTdlib() {
-  const { arch, platform } = process;
+  const arch = process.arch;
+  const platform = process.platform;
 
   if (platform === "darwin" && arch === "x64") {
     return require("@tdlib-native/tdjson-darwin-x64");

@@ -38,6 +38,9 @@ jobs:
       - name: Run native addon regression tests
         run: npm run test:addon
 
+      - name: Check types
+        run: npx tsc --noEmit
+
       - name: Download pinned TDLib binary
         id: tdlib
         run: |
@@ -59,3 +62,20 @@ jobs:
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+
+      # Bun fetches node-gyp 13 for a clean install. It requires a newer
+      # build host than the Node 20 runtime exercised above.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.x"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+
+      - name: Test Bun installation, AOT executable, native addon and workers
+        run: |
+          bash test/bun-install.sh
+          npm run test:bun
+        env:
+          TDLIB_PATH: ${{ steps.tdlib.outputs.path }}

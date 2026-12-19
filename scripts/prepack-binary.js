@@ -251,7 +251,11 @@ async function generatePrebuilt() {
     const { cjs, esm, types } = generateExports({
       tdlibPath: {
         esm: `fileURLToPath(new URL("${build.tdlib}", import.meta.url))`,
-        cjs: `require('path').resolve(__dirname, "${build.tdlib}")`,
+        // The literal require lets Bun AOT embed and extract the shared
+        // library alongside the Node-API addon. Normal runtimes need a path.
+        cjs: `typeof Bun !== "undefined" && Bun.isStandaloneExecutable
+          ? require("./${build.tdlib}")
+          : require("path").resolve(__dirname, "${build.tdlib}")`,
         type: "string"
       },
       version: meta.version,
@@ -377,8 +381,10 @@ ${[...entires].map(([key, value]) => `- ${key}: ${value}`).join("\n")}
     optionalDependencies
   };
 
+  // Direct property reads let Bun AOT prune packages for other targets.
   const detectionCode = `(function requirePlatformTdlib() {
-  const {arch, platform} = process;
+  const arch = process.arch;
+  const platform = process.platform;
 
 ${builds
   .map((build, index) => {
