@@ -17,9 +17,22 @@ async function loadAddon(addonPath: string = builtinAddonPath): Promise<Addon> {
   const baseDirectory = getAddonFolderPath();
 
   const load = createRequire(path.join(baseDirectory, "package.json"));
-  const addon: Addon = load(addonPath);
-
-  return addon;
+  try {
+    return load(addonPath);
+  } catch (error) {
+    if (
+      process.versions.bun &&
+      addonPath === builtinAddonPath &&
+      (error as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND"
+    ) {
+      throw new Error(
+        "Missing tdlib-native addon. Bun may have blocked the native build. " +
+          "Run `bun pm trust tdlib-native` to allow it.",
+        { cause: error }
+      );
+    }
+    throw error;
+  }
 }
 
 /**

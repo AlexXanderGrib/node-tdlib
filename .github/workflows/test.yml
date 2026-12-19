@@ -38,6 +38,9 @@ jobs:
       - name: Run native addon regression tests
         run: npm run test:addon
 
+      - name: Check types
+        run: npx tsc --noEmit
+
       - name: Download pinned TDLib binary
         id: tdlib
         run: |
@@ -49,6 +52,17 @@ jobs:
           node test/worker-threads.cjs public
           node test/worker-threads.cjs termination
           node test/worker-threads.cjs raw
+        env:
+          TDLIB_PATH: ${{ steps.tdlib.outputs.path }}
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+
+      - name: Test Bun installation, native addon and workers
+        run: |
+          bash test/bun-install.sh
+          npm run test:bun
         env:
           TDLIB_PATH: ${{ steps.tdlib.outputs.path }}
 

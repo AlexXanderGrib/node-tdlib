@@ -1,7 +1,7 @@
 {
   "name": "tdlib-native",
   "version": "5.0.1",
-  "description": "🚀 Telegram TDLib native nodejs wrapper",
+  "description": "🚀 Native Telegram TDLib wrapper for Node.js and Bun",
   "packageManager": "npm@11.5.2",
   "config": {
     "tdlib_prebuilt_repository": "AlexXanderGrib/prebuilt-tdlib",
@@ -19,7 +19,8 @@
     "prepack": "npm run build",
     "lint": "eslint src/*",
     "prettify": "prettier --write src/**/*",
-    "test:addon": "npm run build:dist && node --test test/native-addon.cjs"
+    "test:addon": "npm run build:dist && node --test test/native-addon.cjs",
+    "test:bun": "bun test ./test/native-addon.cjs && bun test/worker-threads.cjs public && bun test/worker-threads.cjs termination && bun test/worker-threads.cjs raw"
   },
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -67,6 +68,7 @@
     "tdlib",
     "tdl",
     "node",
+    "bun",
     "backend"
   ],
   "files": [

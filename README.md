@@ -41,7 +41,8 @@
 
 ## 📦 Installation
 
-Requires Node.js 18 or later and a C++ build toolchain for the native addon.
+Run the client on Node.js 18+ or Bun (tested on 1.5.0). Both use the same
+Node-API addon. Building it requires Node.js, Python and a C++ toolchain.
 
 - **Using `npm`**
   ```shell
@@ -55,6 +56,37 @@ Requires Node.js 18 or later and a C++ build toolchain for the native addon.
   ```shell
   pnpm add tdlib-native
   ```
+- **Using Bun**
+  ```shell
+  bun add --trust tdlib-native
+  ```
+  Bun blocks dependency build scripts by default. The `--trust` flag allows
+  this package to run `node-gyp rebuild`. If you already installed it without
+  that flag, run `bun pm trust tdlib-native`.
+
+### Check your installation
+
+Save this as `version.mjs` and run `bun version.mjs` or `node version.mjs`.
+No Telegram credentials are required.
+
+```js
+import { Client } from "tdlib-native";
+import { TDLibAddon } from "tdlib-native/addon";
+
+const adapter = await TDLibAddon.create();
+Client.disableLogs(adapter);
+const client = new Client(adapter);
+try {
+  await client.start();
+  console.log(await client.api.getOption({ name: "version" }));
+} finally {
+  await client.destroy();
+}
+```
+
+The bundled schema and prebuilt libraries target TDLib 1.8.72 (`ba53e6a`).
+When registering an account, the terms of service passed to `register` can
+now be `null` if Telegram has no terms to accept.
 
 ## 4.0 changes
 
